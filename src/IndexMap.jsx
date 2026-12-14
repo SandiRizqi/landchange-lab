@@ -7,7 +7,7 @@ const MAP_MAX_H = 200;
 // Warna status di peta (pending sengaja tidak diwarnai).
 const STATUS_FILL = {
   labeled:   "rgba(34,197,94,0.45)",
-  no_change: "rgba(59,130,246,0.40)",
+  no_change: "rgba(122,146,184,0.45)",
   skipped:   "rgba(245,158,11,0.40)",
 };
 // Penanda tile aktif: kuning, sengaja beda dari merah mask.
@@ -87,7 +87,7 @@ export default function IndexMap({ img, imgW, imgH, tiles, curIdx, tileSize, str
       <canvas ref={canvasRef} width={mw} height={mh} onClick={onClick}
         title="Klik untuk lompat ke tile di lokasi ini"
         style={{ display: "block", width: mw, height: mh, cursor: "pointer",
-          borderRadius: 3, border: `1px solid ${th.border}`, background: th.canvasBg }} />
+          borderRadius: 8, border: `1px solid ${th.border}`, background: th.canvasBg }} />
       {cur && (
         <div style={{ fontSize: 9, color: th.textMid2, marginTop: 5, lineHeight: 1.6 }}>
           <span style={{ color: MARK }}>■</span> r{cur.row} · c{cur.col}
