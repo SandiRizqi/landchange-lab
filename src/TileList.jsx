@@ -23,13 +23,13 @@ const TileRow = memo(function TileRow({ t, i, active, img, tileSize, th, onPick 
       style={{
         height: ROW_H, padding: "5px 8px", cursor: "pointer",
         background: active ? th.tileActive : "transparent",
-        borderLeft: `3px solid ${active ? th.tileActiveBorder : STATUS_COLOR[t.status] + "55"}`,
+        borderLeft: `3px solid ${active ? th.text : `color-mix(in srgb, ${STATUS_COLOR[t.status]} 35%, transparent)`}`,
         borderBottom: `1px solid ${th.tileBorder}`,
         display: "flex", alignItems: "center", gap: 6, transition: "background .1s",
       }}
       onMouseEnter={e => { if (!active) e.currentTarget.style.background = th.tileHover; }}
       onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}>
-      <div style={{ width: 40, height: 28, background: th.cardBg, borderRadius: 3, overflow: "hidden", flexShrink: 0 }}>
+      <div style={{ width: 40, height: 28, background: th.cardBg, borderRadius: 5, overflow: "hidden", flexShrink: 0 }}>
         {img && <TileThumbnail img={img} x={t.x} y={t.y} size={tileSize} />}
       </div>
       <div>

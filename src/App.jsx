@@ -5,6 +5,7 @@ import JSZip from "jszip";
 import { v4 as uuidv4 } from "uuid";
 import IndexMap from "./IndexMap.jsx";
 import TileList from "./TileList.jsx";
+import Icon from "./Icon.jsx";
 import { STATUS_COLOR, STATUS_LABEL } from "./status.js";
 import { maskHasContent, statusAfterEdit } from "./maskUtils.js";
 import { shouldHandleShortcut } from "./keyboardUtils.js";
@@ -16,7 +17,7 @@ import { gridDims, sizeMismatchMessage } from "./tileUtils.js";
 const DISPLAY = 540;
 // Backdrop for QC image panels — deliberately NOT black/white so that
 // black/white change masks stay visible against it.
-const QC_IMG_BG = "#5b6b80";
+const QC_IMG_BG = "#6b6b6b";
 const SHORTCUT_HINT = "[A/D] nav · [B/E/P] tool · [1/2] mode · [,/.] swipe · [H] label · [F] fill · [C] clear · [Ctrl+Z] undo";
 // Mode tampilan: [mode, ikon, label, shortcut]
 const VIEW_MODES = [["swipe", "⇔", "Swipe", "1"], ["flicker", "◉", "Flicker", "2"]];
@@ -44,70 +45,44 @@ function repairFalseLabels(tiles) {
 }
 
 // ─── THEMES ──────────────────────────────────────────────────────────────────
+// Grayscale netral; warna hanya untuk status (lihat CSS var di bawah).
 const DARK = {
-  appBg:            "#080e1c",
-  barBg:            "#060c18",
-  border:           "#1a2a44",
-  text:             "#c9d8ed",
-  textMuted:        "#64748b",
-  textFaint:        "#2d4a6e",
-  textTiny:         "#1e3a5f",
-  textMid:          "#4a6a8a",
-  textMid2:         "#94a3b8",
-  textMid3:         "#334155",
-  cardBg:           "#0d1526",
-  cardBgAlt:        "#0a1120",
-  canvasBg:         "#040810",
-  tileHover:        "#0d1f3c",
-  tileActive:       "#0f2a4a",
-  tileActiveBorder: "#4a9eff",
-  tileBorder:       "#0b1525",
-  overlayBg:        "#000a",
-  inputBorder:      "#1e3a5f",
-  swipeIconText:    "#0a1120",
-  pickGradient:     "#0a1120dd",
-  scrollTrack:      "#0d1526",
-  scrollThumb:      "#1e3a5f",
-  // active-selected tileSize button
-  tileSizeActiveBg:     "#2a1f0a",
-  tileSizeActiveBorder: "#f59e0b",
-  tileSizeActiveColor:  "#f59e0b",
-  tileSizeIdleBg:       "#0d1526",
-  tileSizeIdleBorder:   "#1e3a5f",
-  tileSizeIdleColor:    "#4a6a8a",
+  appBg: "#212121", barBg: "#171717", cardBg: "#2f2f2f", cardBgAlt: "#262626",
+  canvasBg: "#212121", elevated: "#383838", selected: "#424242",
+  border: "#383838", inputBorder: "#424242", tileBorder: "#222222",
+  tileHover: "#262626", tileActive: "#2f2f2f",
+  text: "#ececec", textMid: "#b4b4b4", textMid2: "#b4b4b4", textMid3: "#b4b4b4",
+  textMuted: "#b4b4b4", textFaint: "#999999", textTiny: "#858585",
+  primaryBg: "#ffffff", primaryText: "#212121",
+  overlayBg: "#171717dd", pickGradient: "#171717f2",
+  scrollTrack: "transparent", scrollThumb: "#424242",
+  success: "#4ade80", warning: "#fbbf24", error: "#f87171", info: "#93a9c9", pending: "#8a8a8a",
+  canvasShadow: "0 0 0 1px #424242, 0 4px 20px #0006",
 };
 
 const LIGHT = {
-  appBg:            "#f0f4f8",
-  barBg:            "#ffffff",
-  border:           "#d1dce8",
-  text:             "#1e293b",
-  textMuted:        "#64748b",
-  textFaint:        "#64748b",
-  textTiny:         "#94a3b8",
-  textMid:          "#475569",
-  textMid2:         "#64748b",
-  textMid3:         "#64748b",
-  cardBg:           "#ffffff",
-  cardBgAlt:        "#f8fafc",
-  canvasBg:         "#d8e4ef",
-  tileHover:        "#eff6ff",
-  tileActive:       "#dbeafe",
-  tileActiveBorder: "#3b82f6",
-  tileBorder:       "#eef3f9",
-  overlayBg:        "#fffa",
-  inputBorder:      "#cbd5e1",
-  swipeIconText:    "#1e293b",
-  pickGradient:     "#f1f5f9ee",
-  scrollTrack:      "#f1f5f9",
-  scrollThumb:      "#cbd5e1",
-  tileSizeActiveBg:     "#fef3c7",
-  tileSizeActiveBorder: "#f59e0b",
-  tileSizeActiveColor:  "#d97706",
-  tileSizeIdleBg:       "#f8fafc",
-  tileSizeIdleBorder:   "#d1dce8",
-  tileSizeIdleColor:    "#64748b",
+  appBg: "#ffffff", barBg: "#f9f9f9", cardBg: "#ffffff", cardBgAlt: "#f9f9f9",
+  canvasBg: "#f3f3f3", elevated: "#f3f3f3", selected: "#ececec",
+  border: "#e5e5e5", inputBorder: "#dcdcdc", tileBorder: "#efefef",
+  tileHover: "#f3f3f3", tileActive: "#ececec",
+  text: "#212121", textMid: "#4f4f4f", textMid2: "#676767", textMid3: "#676767",
+  textMuted: "#676767", textFaint: "#6f6f6f", textTiny: "#8a8a8a",
+  primaryBg: "#212121", primaryText: "#ffffff",
+  overlayBg: "#ffffffe6", pickGradient: "#f9f9f9f2",
+  scrollTrack: "transparent", scrollThumb: "#d4d4d4",
+  success: "#15803d", warning: "#a16207", error: "#c02626", info: "#4a6285", pending: "#777777",
+  canvasShadow: "0 0 0 1px #e5e5e5, 0 2px 12px #0000000f",
 };
+
+const FONT = "Inter, Geist, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+// Garis tepi tipis berwarna status (fungsional), mengikuti tema lewat CSS var.
+const tint = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+// Tombol pilihan (tool, mode, tile size, layout): aktif = permukaan lebih kontras.
+const choice = (th, on) => ({
+  border: `1px solid ${on ? th.textTiny : th.border}`,
+  background: on ? th.selected : "transparent",
+  color: on ? th.text : th.textMid,
+});
 
 // ─── TAURI ───────────────────────────────────────────────────────────────────
 async function openImageNative(label) {
@@ -167,36 +142,36 @@ function PickZone({ label, tag, image, onImage, th }) {
   };
   return (
     <div style={{
-      border: `2px dashed ${image ? "#22c55e55" : th.inputBorder}`,
-      borderRadius: 10, background: th.cardBg,
+      border: `1px ${image ? "solid" : "dashed"} ${th.inputBorder}`,
+      borderRadius: 12, background: th.cardBg,
       overflow: "hidden", position: "relative", minHeight: 170,
       display: "flex", alignItems: "center", justifyContent: "center",
     }}>
       {loading ? (
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 28, color: "#f59e0b", display: "inline-block", animation: "spin 1s linear infinite" }}>⟳</div>
+          <div style={{ fontSize: 28, color: th.textMuted, display: "inline-block", animation: "spin 1s linear infinite" }}>⟳</div>
           <div style={{ color: th.textMuted, fontSize: 12, marginTop: 6 }}>Membaca citra…</div>
         </div>
       ) : image ? (
         <>
           <img src={image.el.src} alt="" style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }} />
-          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(transparent 45%, ${th.pickGradient})`,
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(transparent 30%, ${th.pickGradient} 72%)`,
             display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: 10 }}>
             <div style={{ color: th.textMid2, fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {image.path.split(/[/\\]/).pop()}
             </div>
             <div style={{ color: th.textMuted, fontSize: 10 }}>{image.width}×{image.height}px</div>
             <div style={{ display: "flex", gap: 6, marginTop: 5 }}>
-              <button onClick={handle} style={smBtn(th.cardBgAlt, "#60a5fa")}>Ganti</button>
-              <button onClick={() => onImage(null)} style={smBtn(th.cardBgAlt, "#f87171")}>✕</button>
+              <button onClick={handle} style={smBtn(th.cardBg, th.text)}>Ganti</button>
+              <button onClick={() => onImage(null)} style={smBtn(th.cardBg, th.error)}>✕</button>
             </div>
           </div>
         </>
       ) : (
         <div style={{ textAlign: "center", padding: 20 }}>
-          <div style={{ fontSize: 10, color: tag === "T1" ? "#4a9eff" : "#f59e0b", letterSpacing: 3, marginBottom: 8 }}>◉ {tag}</div>
+          <div style={{ fontSize: 10, color: th.textFaint, letterSpacing: 1, marginBottom: 8 }}>◉ {tag}</div>
           <div style={{ color: th.textMid, fontSize: 13, marginBottom: 10 }}>{label}</div>
-          <button onClick={handle} style={{ background: "transparent", border: `1px solid ${th.inputBorder}`, color: th.textMid, borderRadius: 6, padding: "7px 18px", fontSize: 12, cursor: "pointer" }}>
+          <button onClick={handle} style={{ background: "transparent", border: `1px solid ${th.inputBorder}`, color: th.text, borderRadius: 8, padding: "7px 18px", fontSize: 12, cursor: "pointer" }}>
             Pilih File…
           </button>
           <div style={{ color: th.textTiny, fontSize: 10, marginTop: 6 }}>GeoTIFF · TIFF · PNG · JPG</div>
@@ -206,7 +181,7 @@ function PickZone({ label, tag, image, onImage, th }) {
   );
 }
 
-const smBtn = (bg, color) => ({ background: bg, border: `1px solid ${color}44`, color, borderRadius: 5, padding: "3px 10px", fontSize: 11, cursor: "pointer" });
+const smBtn = (bg, color) => ({ background: bg, border: `1px solid ${tint(color, 22)}`, color, borderRadius: 7, padding: "3px 10px", fontSize: 11, cursor: "pointer" });
 
 // ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function App() {
@@ -300,18 +275,18 @@ export default function App() {
   // ── Theme-derived style helpers (inside component so they can access `th`)
   const iconBtn = {
     background: th.cardBg, border: `1px solid ${th.inputBorder}`,
-    color: th.textMuted, borderRadius: 4, padding: "1px 7px", fontSize: 12, cursor: "pointer", lineHeight: 1.4,
+    color: th.textMuted, borderRadius: 6, padding: "1px 7px", fontSize: 12, cursor: "pointer", lineHeight: 1.4,
   };
   const tbBtn = (bg, color) => ({
-    background: bg, border: `1px solid ${color}44`, color,
-    borderRadius: 4, padding: "3px 8px", fontSize: 10, cursor: "pointer", whiteSpace: "nowrap",
+    background: bg, border: `1px solid ${th.border}`, color,
+    borderRadius: 7, padding: "3px 8px", fontSize: 10, cursor: "pointer", whiteSpace: "nowrap",
   });
-  const panelLabel = { fontSize: 9, color: th.textFaint, letterSpacing: 1.5, marginBottom: 7 };
+  const panelLabel = { fontSize: 9, color: th.textFaint, fontWeight: 600, letterSpacing: 0.6, marginBottom: 7 };
 
   // Chip label kecil untuk overlay canvas.
   const chip = (color, pos) => ({
-    position: "absolute", ...pos, background: th.overlayBg, padding: "3px 8px", borderRadius: 4,
-    fontSize: 10, color, border: `1px solid ${color}55`, whiteSpace: "nowrap",
+    position: "absolute", ...pos, background: th.overlayBg, padding: "3px 8px", borderRadius: 6,
+    fontSize: 10, color, border: `1px solid ${th.border}`, whiteSpace: "nowrap",
   });
 
   // Tombol tidak mengambil fokus saat diklik (Enter/Space tak memicunya ulang), dan slider
@@ -1276,7 +1251,7 @@ export default function App() {
     background: th.cardBg,
     border: `1px solid ${th.border}`,
     color: th.textMuted,
-    borderRadius: 6,
+    borderRadius: 8,
     padding: "3px 10px",
     fontSize: 13,
     cursor: "pointer",
@@ -1287,24 +1262,35 @@ export default function App() {
   // ─────────────────────────────────────────────────────────────────────────────
   return (
     <div style={{ height: "100vh", background: th.appBg, color: th.text,
-      fontFamily: "'IBM Plex Mono', monospace", display: "flex", flexDirection: "column", userSelect: "none" }}
+      fontFamily: FONT, fontVariantNumeric: "tabular-nums", display: "flex", flexDirection: "column", userSelect: "none" }}
       onMouseDown={keepShortcutFocus} onMouseUp={releaseSliderFocus}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Barlow+Condensed:wght@600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        ::-webkit-scrollbar { width: 5px; }
+        :root {
+          color-scheme: ${darkMode ? "dark" : "light"};
+          --success: ${th.success}; --warning: ${th.warning}; --error: ${th.error};
+          --info: ${th.info}; --pending: ${th.pending};
+        }
+        body { background: ${th.appBg}; }
+        button, input { font-family: inherit; }
+        button { transition: filter .12s; }
+        button:not(:disabled):hover { filter: brightness(${darkMode ? 1.18 : 0.96}); }
+        button.primary:not(:disabled):hover { filter: brightness(${darkMode ? 0.9 : 1.6}); }
+        button:focus-visible, input:focus-visible { outline: 2px solid ${th.textTiny}; outline-offset: 1px; }
+        ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: ${th.scrollTrack}; }
         ::-webkit-scrollbar-thumb { background: ${th.scrollThumb}; border-radius: 3px; }
-        input[type=range] { accent-color: #f59e0b; cursor: pointer; }
+        input[type=range] { accent-color: ${th.text}; cursor: pointer; }
       `}</style>
 
       {/* ── TOP BAR */}
       <div style={{ background: th.barBg, borderBottom: `1px solid ${th.border}`, padding: "0 16px",
         height: 42, display: "flex", alignItems: "center", gap: 14, flexShrink: 0, whiteSpace: "nowrap" }}>
-        <span style={{ fontFamily: "'Barlow Condensed'", fontSize: 19, fontWeight: 800, color: "#f59e0b", letterSpacing: 1 }}>
-          LANDCHANGE<span style={{ color: "#4a9eff" }}>·LAB</span>
+        <span style={{ fontSize: 14, fontWeight: 600, color: th.text }}>
+          LANDCHANGE<span style={{ color: th.textFaint }}>·LAB</span>
         </span>
 
         {stage === "labeling" && (
@@ -1361,7 +1347,7 @@ export default function App() {
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 32, overflow: "auto" }}>
           <div style={{ width: "100%", maxWidth: 660 }}>
             <div style={{ textAlign: "center", marginBottom: 28 }}>
-              <div style={{ fontFamily: "'Barlow Condensed'", fontSize: 13, color: th.textFaint, letterSpacing: 4, textTransform: "uppercase" }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: th.text, letterSpacing: 1, textTransform: "uppercase" }}>
                 Upload Citra Multitemporal
               </div>
               <div style={{ fontSize: 11, color: th.textTiny, marginTop: 4 }}>
@@ -1371,31 +1357,29 @@ export default function App() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 22 }}>
               <div>
-                <div style={{ fontSize: 10, color: "#4a9eff", letterSpacing: 2, marginBottom: 6 }}>▶ BEFORE (T1)</div>
+                <div style={{ fontSize: 10, color: th.textMid, fontWeight: 600, letterSpacing: 0.6, marginBottom: 6 }}>▶ BEFORE (T1)</div>
                 <PickZone label="Citra T1 (Before)" tag="T1" image={img1} onImage={setImg1} th={th} />
               </div>
               <div>
-                <div style={{ fontSize: 10, color: "#f59e0b", letterSpacing: 2, marginBottom: 6 }}>▶ AFTER (T2)</div>
+                <div style={{ fontSize: 10, color: th.textMid, fontWeight: 600, letterSpacing: 0.6, marginBottom: 6 }}>▶ AFTER (T2)</div>
                 <PickZone label="Citra T2 (After)" tag="T2" image={img2} onImage={setImg2} th={th} />
               </div>
             </div>
 
-            <div style={{ background: th.cardBgAlt, border: `1px solid ${th.border}`, borderRadius: 10, padding: 18, marginBottom: 18 }}>
-              <div style={{ fontSize: 10, color: th.textFaint, letterSpacing: 2, marginBottom: 14 }}>▶ SLIDING WINDOW PARAMETER</div>
+            <div style={{ background: th.cardBgAlt, border: `1px solid ${th.border}`, borderRadius: 12, padding: 18, marginBottom: 18 }}>
+              <div style={{ fontSize: 10, color: th.textFaint, fontWeight: 600, letterSpacing: 0.6, marginBottom: 14 }}>▶ SLIDING WINDOW PARAMETER</div>
               <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-end" }}>
                 <div>
                   <div style={{ fontSize: 10, color: th.textMid, marginBottom: 7 }}>TILE SIZE (px)</div>
                   <div style={{ display: "flex", gap: 5 }}>
                     {[128, 256, 512].map(v => (
                       <button key={v} onClick={() => setTileSize(v)} style={{
-                        padding: "5px 13px", borderRadius: 5, fontSize: 12, cursor: "pointer",
-                        border: `1px solid ${tileSize === v ? th.tileSizeActiveBorder : th.tileSizeIdleBorder}`,
-                        background: tileSize === v ? th.tileSizeActiveBg : th.tileSizeIdleBg,
-                        color: tileSize === v ? th.tileSizeActiveColor : th.tileSizeIdleColor,
+                        padding: "5px 13px", borderRadius: 7, fontSize: 12, cursor: "pointer",
+                        ...choice(th, tileSize === v),
                       }}>{v}</button>
                     ))}
                     <input type="number" value={tileSize} onChange={e => setTileSize(+e.target.value)} min={32} max={2048}
-                      style={{ width: 70, background: th.cardBg, border: `1px solid ${th.inputBorder}`, color: th.text, borderRadius: 5, padding: "5px 8px", fontSize: 12 }} />
+                      style={{ width: 70, background: th.cardBg, border: `1px solid ${th.inputBorder}`, color: th.text, borderRadius: 7, padding: "5px 8px", fontSize: 12 }} />
                   </div>
                 </div>
                 <div style={{ flex: 1, minWidth: 200 }}>
@@ -1404,7 +1388,7 @@ export default function App() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <input type="range" min={16} max={tileSize} value={stride} onChange={e => setStride(+e.target.value)} style={{ flex: 1 }} />
-                    <span style={{ color: "#f59e0b", minWidth: 40, fontSize: 13 }}>{stride}px</span>
+                    <span style={{ color: th.text, minWidth: 40, fontSize: 13 }}>{stride}px</span>
                   </div>
                 </div>
                 {img1 && img2 && (() => {
@@ -1412,7 +1396,7 @@ export default function App() {
                   const { cols: c, rows: r } = gridDims(w, h, tileSize, stride);
                   return (
                     <div style={{ fontSize: 11, color: th.textFaint, textAlign: "right" }}>
-                      <span style={{ color: "#4a9eff", fontSize: 14 }}>{c * r}</span> tiles ({c}×{r})
+                      <span style={{ color: th.text, fontSize: 14, fontWeight: 600 }}>{c * r}</span> tiles ({c}×{r})
                     </div>
                   );
                 })()}
@@ -1421,42 +1405,43 @@ export default function App() {
 
             <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
               <button onClick={loadProject} disabled={loading}
-                style={{ flex: 1, padding: 10, borderRadius: 7, border: `1px solid ${th.border}`, background: th.cardBg,
-                  color: th.textMid, cursor: "pointer", fontSize: 12, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1 }}>
-                {loading ? "MEMBUKA…" : "📂 BUKA PROJECT (.lcproject)"}
+                style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${th.border}`, background: th.cardBg,
+                  color: th.text, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
+                {loading ? "MEMBUKA…" : <><Icon name="folder" /> BUKA PROJECT (.lcproject)</>}
               </button>
               <button onClick={importExportedZip} disabled={loading}
-                style={{ flex: 1, padding: 10, borderRadius: 7, border: `1px solid ${th.border}`, background: th.cardBg,
-                  color: th.textMid, cursor: "pointer", fontSize: 12, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1 }}>
-                {loading ? "MEMBUKA…" : "📦 IMPORT EXPORT (lanjut label)"}
+                style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${th.border}`, background: th.cardBg,
+                  color: th.text, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
+                {loading ? "MEMBUKA…" : <><Icon name="archive" /> IMPORT EXPORT (lanjut label)</>}
               </button>
             </div>
 
-            <div style={{ fontSize: 9, color: th.textFaint, letterSpacing: 1.5, marginBottom: 6 }}>
+            <div style={{ fontSize: 9, color: th.textFaint, fontWeight: 600, letterSpacing: 0.6, marginBottom: 6 }}>
               ▶ QUALITY CONTROL — review & hapus sample tak relevan
             </div>
             <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
               <button onClick={openQC} disabled={loading}
-                style={{ flex: 1, padding: 10, borderRadius: 7,
-                  border: `1px solid #a855f755`, background: darkMode ? "#1a0f2a" : "#faf5ff",
-                  color: "#a855f7", cursor: "pointer", fontSize: 12, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1 }}>
-                {loading ? "MEMBUKA…" : "🔍 QC dari ZIP"}
+                style={{ flex: 1, padding: 10, borderRadius: 8,
+                  border: `1px solid ${th.border}`, background: th.cardBg,
+                  color: th.text, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
+                {loading ? "MEMBUKA…" : <><Icon name="search" /> QC dari ZIP</>}
               </button>
               <button onClick={openQCFolder} disabled={loading}
-                style={{ flex: 1, padding: 10, borderRadius: 7,
-                  border: `1px solid #a855f755`, background: darkMode ? "#1a0f2a" : "#faf5ff",
-                  color: "#a855f7", cursor: "pointer", fontSize: 12, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1 }}>
-                {loading ? "MEMBUKA…" : "📁 QC dari Folder (before/after/masks)"}
+                style={{ flex: 1, padding: 10, borderRadius: 8,
+                  border: `1px solid ${th.border}`, background: th.cardBg,
+                  color: th.text, cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
+                {loading ? "MEMBUKA…" : <><Icon name="folder" /> QC dari Folder (before/after/masks)</>}
               </button>
             </div>
 
-            <button onClick={generateTiles} disabled={!img1 || !img2 || generating}
+            <button onClick={generateTiles} disabled={!img1 || !img2 || generating} className="primary"
               style={{
-                width: "100%", padding: 13, borderRadius: 8, border: "none",
+                width: "100%", padding: 13, borderRadius: 10,
+                border: `1px solid ${!img1 || !img2 ? th.border : th.primaryBg}`,
                 cursor: !img1 || !img2 ? "not-allowed" : "pointer",
-                background: !img1 || !img2 ? th.cardBg : generating ? "#0a2a1a" : "linear-gradient(135deg, #166534, #22c55e)",
-                color: !img1 || !img2 ? th.textTiny : "#fff",
-                fontFamily: "'Barlow Condensed'", fontSize: 15, fontWeight: 700, letterSpacing: 2,
+                background: !img1 || !img2 ? th.elevated : th.primaryBg,
+                color: !img1 || !img2 ? th.textTiny : th.primaryText,
+                fontSize: 13, fontWeight: 600, letterSpacing: 0.5,
               }}>
               {generating ? `GENERATING… ${genProg}%` : "▶ MULAI LABELING"}
             </button>
@@ -1471,11 +1456,11 @@ export default function App() {
           {/* LEFT: Tile list */}
           <div style={{ width: 158, background: th.barBg, borderRight: `1px solid ${th.border}`,
             display: "flex", flexDirection: "column", flexShrink: 0 }}>
-            <div style={{ padding: "7px 10px", fontSize: 10, color: th.textFaint, letterSpacing: 1, whiteSpace: "nowrap", gap: 6,
+            <div style={{ padding: "7px 10px", fontSize: 10, color: th.textFaint, fontWeight: 600, whiteSpace: "nowrap", gap: 6,
               borderBottom: `1px solid ${th.border}`, flexShrink: 0, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span>TILES ({tiles.length})</span>
               <button onClick={goToNextPending} title="Jump to next pending [J]"
-                style={{ ...smBtn(th.cardBg, "#f59e0b"), padding: "1px 6px", fontSize: 9 }}>→ pending</button>
+                style={{ ...smBtn(th.cardBg, th.textMid), padding: "1px 6px", fontSize: 9 }}>→ pending</button>
             </div>
             <TileList tiles={tiles} curIdx={curIdx} img={img1?.el} tileSize={tileSize} th={th} onPick={goTo} />
           </div>
@@ -1488,24 +1473,22 @@ export default function App() {
               display: "flex", alignItems: "center", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
               {[["brush","✏ Brush","B"],["eraser","◻ Eraser","E"],["polygon","⬡ Polygon","P"]].map(([t, label, k]) => (
                 <button key={t} onClick={() => setTool(t)} style={{
-                  padding: "3px 10px", borderRadius: 4, fontSize: 11, cursor: "pointer",
-                  border: `1px solid ${tool === t ? "#f59e0b" : th.border}`,
-                  background: tool === t ? (darkMode ? "#2a1f0a" : "#fef3c7") : th.cardBgAlt,
-                  color: tool === t ? "#f59e0b" : th.textMid,
-                }}>{label} <span style={{ fontSize: 9, opacity: 0.4 }}>[{k}]</span></button>
+                  padding: "3px 10px", borderRadius: 7, fontSize: 11, cursor: "pointer",
+                  ...choice(th, tool === t),
+                }}>{label} <span style={{ fontSize: 9, opacity: 0.55 }}>[{k}]</span></button>
               ))}
               <div style={{ width: 1, background: th.border, height: 18, margin: "0 4px" }} />
-              <button onClick={undo} style={tbBtn(darkMode ? "#1e3a5f" : th.cardBgAlt, th.textMuted)}>↩ Undo [Ctrl+Z]</button>
-              <button onClick={fillAll} style={tbBtn(darkMode ? "#2a1f0a" : "#fff7ed","#fb923c")}>⬛ Fill [F]</button>
-              <button onClick={clearMask} style={tbBtn(darkMode ? "#2a1515" : "#fef2f2","#ef4444")}>✕ Clear [C]</button>
+              <button onClick={undo} style={tbBtn("transparent", th.textMid)}>↩ Undo [Ctrl+Z]</button>
+              <button onClick={fillAll} style={tbBtn("transparent", th.textMid)}>⬛ Fill [F]</button>
+              <button onClick={clearMask} style={tbBtn("transparent", th.error)}>✕ Clear [C]</button>
               <div style={{ width: 1, background: th.border, height: 18, margin: "0 4px" }} />
-              <button onClick={() => markStatus("no_change")} style={tbBtn(darkMode ? "#0f1f3a" : "#eff6ff","#3b82f6")}>◎ No Change [N]</button>
-              <button onClick={confirmNext} title="Konfirmasi & lanjut [Enter]" style={tbBtn(darkMode ? "#0f2a1a" : "#f0fdf4","#22c55e")}>✓ Confirm [↵]</button>
-              <button onClick={() => markStatus("skipped")} style={tbBtn(darkMode ? "#2a200a" : "#fffbeb","#f59e0b")}>⋯ Skip [S]</button>
+              <button onClick={() => markStatus("no_change")} style={tbBtn("transparent", th.info)}>◎ No Change [N]</button>
+              <button onClick={confirmNext} title="Konfirmasi & lanjut [Enter]" style={tbBtn("transparent", th.success)}>✓ Confirm [↵]</button>
+              <button onClick={() => markStatus("skipped")} style={tbBtn("transparent", th.warning)}>⋯ Skip [S]</button>
               <div style={{ width: 1, background: th.border, height: 18, margin: "0 4px" }} />
-              <button onClick={() => goTo(curIdx - 1)} disabled={curIdx === 0} style={tbBtn(th.cardBgAlt, curIdx === 0 ? th.textTiny : th.textMuted)}>← [A]</button>
-              <button onClick={() => goTo(curIdx + 1)} disabled={curIdx >= tiles.length - 1} style={tbBtn(th.cardBgAlt, curIdx >= tiles.length - 1 ? th.textTiny : th.textMuted)}>→ [D]</button>
-              <button onClick={goToNextPending} title="Lompat ke tile berikutnya yang belum dilabeli" style={tbBtn(darkMode ? "#2a1f0a" : "#fffbeb","#f59e0b")}>⟶ Pending [J]</button>
+              <button onClick={() => goTo(curIdx - 1)} disabled={curIdx === 0} style={tbBtn("transparent", curIdx === 0 ? th.textTiny : th.textMuted)}>← [A]</button>
+              <button onClick={() => goTo(curIdx + 1)} disabled={curIdx >= tiles.length - 1} style={tbBtn("transparent", curIdx >= tiles.length - 1 ? th.textTiny : th.textMuted)}>→ [D]</button>
+              <button onClick={goToNextPending} title="Lompat ke tile berikutnya yang belum dilabeli" style={tbBtn("transparent", th.textMid)}>⟶ Pending [J]</button>
             </div>
 
             {/* Canvas wrapper */}
@@ -1529,7 +1512,7 @@ export default function App() {
                 transformOrigin: "0 0",
                 transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
                 width: DISPLAY, height: DISPLAY,
-                boxShadow: darkMode ? "0 0 0 1px #1a2a44, 0 4px 32px #000a" : "0 0 0 1px #d1dce8, 0 4px 20px #0002",
+                boxShadow: th.canvasShadow,
               }}>
                 <canvas ref={dispRef} width={DISPLAY} height={DISPLAY} style={{ position: "absolute", inset: 0, display: "block" }} />
                 <canvas ref={maskRef} width={DISPLAY} height={DISPLAY} style={{ position: "absolute", inset: 0, display: "block" }} />
@@ -1570,12 +1553,12 @@ export default function App() {
                       width: 2, height: DISPLAY * zoom,
                       background: "repeating-linear-gradient(to bottom, #fff 0 6px, transparent 6px 11px)",
                       boxShadow: "0 0 0 1px rgba(0,0,0,0.45)" }} />
-                    <div style={chip("#4a9eff", { top: 10, left: 10 })}>◀ T1 · BEFORE</div>
-                    <div style={chip("#f59e0b", { top: 10, right: 10 })}>T2 · AFTER ▶</div>
+                    <div style={chip(th.text, { top: 10, left: 10 })}>◀ T1 · BEFORE</div>
+                    <div style={chip(th.text, { top: 10, right: 10 })}>T2 · AFTER ▶</div>
                   </>
                 )}
                 {mode === "flicker" && (
-                  <div style={chip(flickerImg === 1 ? "#4a9eff" : "#f59e0b", { top: 10, left: 10 })}>
+                  <div style={chip(th.text, { top: 10, left: 10 })}>
                     {flickerImg === 1 ? "T1 · BEFORE" : "T2 · AFTER"}
                   </div>
                 )}
@@ -1603,10 +1586,8 @@ export default function App() {
               <div style={{ display: "flex", gap: 4 }}>
                 {VIEW_MODES.map(([m, icon, label, k]) => (
                   <button key={m} onClick={() => setMode(m)} title={`${label} [${k}]`} style={{
-                    flex: 1, padding: "4px 0", borderRadius: 4, fontSize: 10, cursor: "pointer",
-                    border: `1px solid ${mode === m ? "#4a9eff" : th.border}`,
-                    background: mode === m ? (darkMode ? "#0d2a4a" : "#dbeafe") : th.cardBgAlt,
-                    color: mode === m ? "#4a9eff" : th.textMid,
+                    flex: 1, padding: "4px 0", borderRadius: 7, fontSize: 10, cursor: "pointer",
+                    ...choice(th, mode === m),
                   }}>{icon} {label}</button>
                 ))}
               </div>
@@ -1615,10 +1596,10 @@ export default function App() {
                 {mode === "swipe" && (
                   <>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ fontSize: 9, color: "#4a9eff" }}>T1</span>
+                      <span style={{ fontSize: 9, color: th.textMid }}>T1</span>
                       <input type="range" min={0} max={100} value={swipeX}
                         onChange={e => setSwipeX(+e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-                      <span style={{ fontSize: 9, color: "#f59e0b" }}>T2</span>
+                      <span style={{ fontSize: 9, color: th.textMid }}>T2</span>
                     </div>
                     <div style={{ fontSize: 9, color: th.textFaint, marginTop: 4, display: "flex", justifyContent: "space-between" }}>
                       <span>{swipeX}%</span><span>[,] [.] geser</span>
@@ -1635,7 +1616,7 @@ export default function App() {
                     </div>
                     <div style={{ fontSize: 9, color: th.textFaint, marginTop: 4, display: "flex", justifyContent: "space-between" }}>
                       <span>Tampil:{" "}
-                        <span style={{ color: flickerImg === 1 ? "#4a9eff" : "#f59e0b" }}>
+                        <span style={{ color: th.text, fontWeight: 600 }}>
                           {flickerImg === 1 ? "T1 Before" : "T2 After"}
                         </span>
                       </span>
@@ -1649,10 +1630,8 @@ export default function App() {
                   Label & garis bantu [H]
                 </span>
                 <button onClick={() => setOverlayOn(v => !v)} style={{
-                  padding: "2px 9px", borderRadius: 4, fontSize: 9, cursor: "pointer",
-                  border: `1px solid ${overlayOn ? "#22c55e55" : th.border}`,
-                  background: overlayOn ? (darkMode ? "#0f2a1a" : "#f0fdf4") : th.cardBg,
-                  color: overlayOn ? "#22c55e" : th.textMuted,
+                  padding: "2px 9px", borderRadius: 7, fontSize: 9, cursor: "pointer",
+                  ...choice(th, overlayOn),
                 }}>{overlayOn ? "ON" : "OFF"}</button>
               </div>
             </div>
@@ -1689,8 +1668,8 @@ export default function App() {
             )}
 
             {tool === "polygon" && (
-              <div style={{ background: th.cardBgAlt, borderRadius: 6, padding: 10, border: `1px solid #f59e0b44` }}>
-                <div style={{ fontSize: 9, color: "#f59e0b", letterSpacing: 1, marginBottom: 6 }}>⬡ POLYGON TOOL</div>
+              <div style={{ background: th.cardBgAlt, borderRadius: 10, padding: 10, border: `1px solid ${th.border}` }}>
+                <div style={{ fontSize: 9, color: th.text, fontWeight: 600, letterSpacing: 0.6, marginBottom: 6 }}>⬡ POLYGON TOOL</div>
                 <div style={{ fontSize: 9, color: th.textMid, lineHeight: 1.8 }}>
                   • Klik untuk tambah titik<br/>
                   • Klik titik pertama atau tekan <strong style={{ color: th.text }}>Enter</strong> untuk selesai<br/>
@@ -1699,13 +1678,13 @@ export default function App() {
                   • {polygonPoints.length} titik aktif
                 </div>
                 {polygonPoints.length >= 3 && (
-                  <button onClick={finishPolygon} style={{ ...smBtn(darkMode ? "#2a1f0a" : "#fef3c7", "#f59e0b"), width: "100%", marginTop: 8, textAlign: "center" }}>
+                  <button onClick={finishPolygon} style={{ ...smBtn(th.cardBg, th.text), width: "100%", marginTop: 8, textAlign: "center" }}>
                     ✓ Selesaikan Polygon
                   </button>
                 )}
                 {polygonPoints.length > 0 && (
                   <button onClick={() => { setPolygonPoints([]); polygonPointsRef.current = []; if (polyRef.current) polyRef.current.getContext("2d").clearRect(0, 0, DISPLAY, DISPLAY); }}
-                    style={{ ...smBtn(darkMode ? "#2a1515" : "#fef2f2", "#ef4444"), width: "100%", marginTop: 4, textAlign: "center" }}>
+                    style={{ ...smBtn(th.cardBg, th.error), width: "100%", marginTop: 4, textAlign: "center" }}>
                     ✕ Batal
                   </button>
                 )}
@@ -1718,14 +1697,12 @@ export default function App() {
                 onChange={e => setMaskOpacity(+e.target.value / 100)} style={{ width: "100%" }} />
             </div>
 
-            <div style={{ background: th.cardBgAlt, borderRadius: 6, padding: 10, border: `1px solid ${th.border}` }}>
+            <div style={{ background: th.cardBgAlt, borderRadius: 10, padding: 10, border: `1px solid ${th.border}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={panelLabel}>AUTO SKIP TO PENDING</div>
                 <button onClick={() => setAutoAdvance(v => !v)} style={{
-                  padding: "3px 10px", borderRadius: 4, fontSize: 10, cursor: "pointer",
-                  border: `1px solid ${autoAdvance ? "#22c55e55" : th.border}`,
-                  background: autoAdvance ? (darkMode ? "#0f2a1a" : "#f0fdf4") : th.cardBg,
-                  color: autoAdvance ? "#22c55e" : th.textMuted,
+                  padding: "3px 10px", borderRadius: 7, fontSize: 10, cursor: "pointer",
+                  ...choice(th, autoAdvance),
                 }}>{autoAdvance ? "ON" : "OFF"}</button>
               </div>
               <div style={{ fontSize: 9, color: th.textFaint, marginTop: 4, lineHeight: 1.6 }}>
@@ -1733,14 +1710,14 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ background: th.cardBgAlt, borderRadius: 6, padding: 10, border: `1px solid ${th.border}` }}>
+            <div style={{ background: th.cardBgAlt, borderRadius: 10, padding: 10, border: `1px solid ${th.border}` }}>
               <div style={panelLabel}>MASK LEGEND</div>
               <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 5 }}>
                 <div style={{ width: 13, height: 13, borderRadius: 2, background: maskRgba(1) }} />
                 <span style={{ fontSize: 10, color: th.textMid2 }}>Berubah → putih</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <div style={{ width: 13, height: 13, borderRadius: 2, background: darkMode ? "#111" : "#e2e8f0", border: `1px solid ${th.border}` }} />
+                <div style={{ width: 13, height: 13, borderRadius: 2, background: "#000", border: `1px solid ${th.border}` }} />
                 <span style={{ fontSize: 10, color: th.textMid2 }}>Tidak berubah → hitam</span>
               </div>
             </div>
@@ -1749,7 +1726,7 @@ export default function App() {
               <div style={panelLabel}>PROGRESS</div>
               <div style={{ background: th.cardBg, borderRadius: 3, overflow: "hidden", height: 5, marginBottom: 6 }}>
                 <div style={{ height: "100%", width: `${(done / tiles.length) * 100}%`,
-                  background: "linear-gradient(90deg,#22c55e,#4ade80)", transition: "width .3s" }} />
+                  background: th.success, transition: "width .3s" }} />
               </div>
               <div style={{ fontSize: 10, color: th.textMuted, textAlign: "center", marginBottom: 4 }}>
                 {done}/{tiles.length} selesai
@@ -1766,41 +1743,41 @@ export default function App() {
               <div style={panelLabel}>PROJECT</div>
               <button onClick={saveProject} disabled={saving}
                 style={{
-                  width: "100%", padding: 8, borderRadius: 6, marginBottom: 6,
+                  width: "100%", padding: 8, borderRadius: 8, marginBottom: 6,
                   border: `1px solid ${th.border}`,
                   background: th.cardBg,
-                  color: saving ? th.textTiny : th.textMid,
+                  color: saving ? th.textTiny : th.text,
                   cursor: saving ? "not-allowed" : "pointer",
-                  fontFamily: "'Barlow Condensed'", fontSize: 11, fontWeight: 700, letterSpacing: 1,
+                  fontSize: 11, fontWeight: 500,
                 }}>
-                {saving ? "MENYIMPAN…" : "💾 SIMPAN PROJECT"}
+                {saving ? "MENYIMPAN…" : <><Icon name="save" /> SIMPAN PROJECT</>}
               </button>
             </div>
 
             <div style={{ marginTop: "auto" }}>
               <div style={panelLabel}>EXPORT</div>
               <div style={{ fontSize: 9, color: th.textFaint, marginBottom: 8, lineHeight: 1.7 }}>
-                ZIP → <span style={{ color: "#4a9eff" }}>before/</span> · <span style={{ color: "#f59e0b" }}>after/</span> · <span style={{ color: "#22c55e" }}>masks/</span> · manifest.json
+                ZIP → <span style={{ color: th.text }}>before/</span> · <span style={{ color: th.text }}>after/</span> · <span style={{ color: th.text }}>masks/</span> · manifest.json
                 <br /><span style={{ color: th.textTiny }}>putih=changed · hitam=unchanged</span>
               </div>
               {exporting && (
                 <div style={{ marginBottom: 6 }}>
                   <div style={{ background: th.cardBg, borderRadius: 3, overflow: "hidden", height: 4 }}>
-                    <div style={{ height: "100%", width: `${exportProg}%`, background: "#22c55e", transition: "width .2s" }} />
+                    <div style={{ height: "100%", width: `${exportProg}%`, background: th.success, transition: "width .2s" }} />
                   </div>
-                  <div style={{ fontSize: 9, color: "#22c55e", textAlign: "center", marginTop: 3 }}>Packing… {exportProg}%</div>
+                  <div style={{ fontSize: 9, color: th.success, textAlign: "center", marginTop: 3 }}>Packing… {exportProg}%</div>
                 </div>
               )}
-              <button onClick={exportLabels} disabled={exporting || done === 0}
+              <button onClick={exportLabels} disabled={exporting || done === 0} className="primary"
                 style={{
-                  width: "100%", padding: 9, borderRadius: 6,
-                  border: `1px solid ${done === 0 ? th.border : "#22c55e55"}`,
-                  background: done === 0 ? th.cardBg : exporting ? (darkMode ? "#0a1a10" : "#f0fdf4") : (darkMode ? "#0f2a1a" : "#dcfce7"),
-                  color: done === 0 ? th.textTiny : "#22c55e",
+                  width: "100%", padding: 9, borderRadius: 8,
+                  border: `1px solid ${done === 0 ? th.border : th.primaryBg}`,
+                  background: done === 0 ? th.elevated : th.primaryBg,
+                  color: done === 0 ? th.textTiny : th.primaryText,
                   cursor: done === 0 || exporting ? "not-allowed" : "pointer",
-                  fontFamily: "'Barlow Condensed'", fontSize: 12, fontWeight: 700, letterSpacing: 1,
+                  fontSize: 11, fontWeight: 600,
                 }}>
-                {exporting ? "MENYIMPAN…" : `⬇ SIMPAN ZIP (${done})`}
+                {exporting ? "MENYIMPAN…" : <><Icon name="download" /> SIMPAN ZIP ({done})</>}
               </button>
             </div>
           </div>
@@ -1813,8 +1790,8 @@ export default function App() {
           {/* QC toolbar */}
           <div style={{ background: th.barBg, borderBottom: `1px solid ${th.border}`, padding: "8px 14px",
             display: "flex", alignItems: "center", gap: 12, flexShrink: 0, flexWrap: "wrap" }}>
-            <span style={{ fontFamily: "'Barlow Condensed'", fontSize: 14, fontWeight: 700, color: "#a855f7", letterSpacing: 1 }}>
-              🔍 QUALITY CONTROL
+            <span style={{ fontSize: 13, fontWeight: 600, color: th.text }}>
+              <Icon name="search" /> QUALITY CONTROL
             </span>
             <span style={{ color: th.border }}>│</span>
             <span style={{ fontSize: 11, color: th.textMuted }}>
@@ -1823,23 +1800,21 @@ export default function App() {
             <div style={{ display: "flex", gap: 4 }}>
               {[["single","◫ Satu per satu"],["grid","▦ Grid"]].map(([k, label]) => (
                 <button key={k} onClick={() => setQcLayout(k)} style={{
-                  padding: "3px 11px", borderRadius: 4, fontSize: 11, cursor: "pointer",
-                  border: `1px solid ${qcLayout === k ? "#a855f7" : th.border}`,
-                  background: qcLayout === k ? (darkMode ? "#1a0f2a" : "#faf5ff") : th.cardBgAlt,
-                  color: qcLayout === k ? "#a855f7" : th.textMid,
+                  padding: "3px 11px", borderRadius: 7, fontSize: 11, cursor: "pointer",
+                  ...choice(th, qcLayout === k),
                 }}>{label}</button>
               ))}
             </div>
             {qcSource?.type === "folder" && (
               <button onClick={() => setQcHardDelete(v => !v)} title="Saat ON, tombol ✕ langsung menghapus file before/after/mask dari folder di disk (permanen)."
-                style={{ padding: "3px 11px", borderRadius: 4, fontSize: 11, cursor: "pointer",
-                  border: `1px solid ${qcHardDelete ? "#ef4444" : th.border}`,
-                  background: qcHardDelete ? (darkMode ? "#2a1515" : "#fef2f2") : th.cardBgAlt,
-                  color: qcHardDelete ? "#ef4444" : th.textMid }}>
-                🗑 Hapus permanen: {qcHardDelete ? "ON" : "OFF"}
+                style={{ padding: "3px 11px", borderRadius: 7, fontSize: 11, cursor: "pointer",
+                  border: `1px solid ${qcHardDelete ? th.error : th.border}`,
+                  background: qcHardDelete ? tint(th.error, 14) : "transparent",
+                  color: qcHardDelete ? th.error : th.textMid }}>
+                <Icon name="trash" /> Hapus permanen: {qcHardDelete ? "ON" : "OFF"}
               </button>
             )}
-            <span style={{ fontSize: 10, color: qcHardDelete ? "#ef4444" : th.textFaint }}>
+            <span style={{ fontSize: 10, color: qcHardDelete ? th.error : th.textFaint }}>
               {qcHardDelete
                 ? "[A]/[D] pindah sample · ✕ atau [Del] menghapus file dari disk PERMANEN (tidak bisa di-undo)"
                 : "Bandingkan Before · After · Mask · [A]/[D] pindah · ✕ atau [Del] buang sample (file aman sampai Simpan Dataset Bersih)"}
@@ -1849,19 +1824,19 @@ export default function App() {
               {qcSaving && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <div style={{ width: 80, background: th.cardBg, borderRadius: 3, overflow: "hidden", height: 4 }}>
-                    <div style={{ height: "100%", width: `${qcProg}%`, background: "#a855f7" }} />
+                    <div style={{ height: "100%", width: `${qcProg}%`, background: th.text }} />
                   </div>
-                  <span style={{ fontSize: 9, color: "#a855f7" }}>{qcProg}%</span>
+                  <span style={{ fontSize: 9, color: th.textMid }}>{qcProg}%</span>
                 </div>
               )}
-              <button onClick={saveCleanDataset} disabled={qcSaving || !qcSamples.length}
-                style={{ padding: "7px 16px", borderRadius: 6,
-                  border: `1px solid ${qcSamples.length ? "#22c55e55" : th.border}`,
-                  background: qcSamples.length ? (darkMode ? "#0f2a1a" : "#dcfce7") : th.cardBg,
-                  color: qcSamples.length ? "#22c55e" : th.textTiny,
+              <button onClick={saveCleanDataset} disabled={qcSaving || !qcSamples.length} className="primary"
+                style={{ padding: "7px 16px", borderRadius: 8,
+                  border: `1px solid ${qcSamples.length ? th.primaryBg : th.border}`,
+                  background: qcSamples.length ? th.primaryBg : th.elevated,
+                  color: qcSamples.length ? th.primaryText : th.textTiny,
                   cursor: qcSaving || !qcSamples.length ? "not-allowed" : "pointer",
-                  fontFamily: "'Barlow Condensed'", fontSize: 12, fontWeight: 700, letterSpacing: 1 }}>
-                {qcSaving ? "MENYIMPAN…" : `💾 SIMPAN DATASET BERSIH (${qcSamples.length})`}
+                  fontSize: 11, fontWeight: 600 }}>
+                {qcSaving ? "MENYIMPAN…" : <><Icon name="save" /> SIMPAN DATASET BERSIH ({qcSamples.length})</>}
               </button>
               <button onClick={() => { setStage("setup"); setQcSamples([]); setQcManifest(null); }} style={smBtn(th.cardBgAlt, th.textMuted)}>← Keluar</button>
             </div>
@@ -1900,23 +1875,23 @@ export default function App() {
 // ── QC sample card: before / after / mask shown side-by-side for direct comparison
 function QCCard({ sample, onDelete, th, darkMode }) {
   const panels = [
-    { label: "BEFORE", color: "#4a9eff", src: sample.beforeUrl },
-    { label: "AFTER",  color: "#f59e0b", src: sample.afterUrl },
-    { label: "MASK",   color: "#22c55e", src: sample.maskUrl },
+    { label: "BEFORE", src: sample.beforeUrl },
+    { label: "AFTER", src: sample.afterUrl },
+    { label: "MASK", src: sample.maskUrl },
   ];
   return (
-    <div style={{ background: th.cardBg, border: `1px solid ${th.border}`, borderRadius: 8, overflow: "hidden" }}>
+    <div style={{ background: th.cardBg, border: `1px solid ${th.border}`, borderRadius: 12, overflow: "hidden" }}>
       {/* header: id + status + delete */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", borderBottom: `1px solid ${th.border}` }}>
         <span style={{ fontSize: 10, color: th.textMid }}>r{sample.row} · c{sample.col}</span>
         <span style={{ fontSize: 8, padding: "1px 6px", borderRadius: 3,
-          color: sample.status === "labeled" ? "#22c55e" : "#3b82f6",
-          background: (sample.status === "labeled" ? "#22c55e" : "#3b82f6") + "22" }}>
+          color: sample.status === "labeled" ? th.success : th.info,
+          background: tint(sample.status === "labeled" ? th.success : th.info, 14) }}>
           {sample.status === "labeled" ? "CHANGED" : "NO CHANGE"}
         </span>
         <button onClick={onDelete} title="Hapus sample ini (before + after + mask)"
-          style={{ marginLeft: "auto", width: 24, height: 24, borderRadius: 5,
-            border: "1px solid #ef444488", background: darkMode ? "#2a1515" : "#fef2f2", color: "#ef4444",
+          style={{ marginLeft: "auto", width: 24, height: 24, borderRadius: 7,
+            border: `1px solid ${th.border}`, background: "transparent", color: th.error,
             cursor: "pointer", fontSize: 13, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
       </div>
       {/* before / after / mask side-by-side (square via padding-bottom hack — reliable everywhere) */}
@@ -1925,8 +1900,8 @@ function QCCard({ sample, onDelete, th, darkMode }) {
           <div key={p.label} style={{ position: "relative", width: "100%", paddingBottom: "100%", background: QC_IMG_BG, overflow: "hidden" }}>
             {p.src
               ? <img src={p.src} alt={p.label} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-              : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#e2e8f0", fontSize: 9 }}>tidak ada mask</div>}
-            <span style={{ position: "absolute", top: 4, left: 4, background: "#000a", color: p.color,
+              : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#f3f3f3", fontSize: 9 }}>tidak ada mask</div>}
+            <span style={{ position: "absolute", top: 4, left: 4, background: "#000a", color: "#fff",
               fontSize: 8, padding: "1px 5px", borderRadius: 3, letterSpacing: 1 }}>{p.label}</span>
           </div>
         ))}
@@ -1939,14 +1914,14 @@ function QCCard({ sample, onDelete, th, darkMode }) {
 function QCSingle({ sample, index, total, onPrev, onNext, onDelete, hardDelete, th, darkMode }) {
   if (!sample) return null;
   const panels = [
-    { label: "BEFORE (T1)", color: "#4a9eff", src: sample.beforeUrl },
-    { label: "AFTER (T2)",  color: "#f59e0b", src: sample.afterUrl },
-    { label: "MASK",        color: "#22c55e", src: sample.maskUrl },
+    { label: "BEFORE (T1)", src: sample.beforeUrl },
+    { label: "AFTER (T2)", src: sample.afterUrl },
+    { label: "MASK", src: sample.maskUrl },
   ];
   const navBtn = (dis) => ({
-    padding: "8px 18px", borderRadius: 6, border: `1px solid ${th.border}`,
-    background: dis ? th.cardBg : th.cardBgAlt, color: dis ? th.textTiny : th.text,
-    cursor: dis ? "not-allowed" : "pointer", fontSize: 13, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1,
+    padding: "8px 18px", borderRadius: 8, border: `1px solid ${th.border}`,
+    background: dis ? "transparent" : th.cardBg, color: dis ? th.textTiny : th.text,
+    cursor: dis ? "not-allowed" : "pointer", fontSize: 12, fontWeight: 500,
   });
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, padding: 16, gap: 12 }}>
@@ -1954,12 +1929,12 @@ function QCSingle({ sample, index, total, onPrev, onNext, onDelete, hardDelete, 
       <div style={{ flex: 1, minHeight: 0, display: "flex", gap: 12, justifyContent: "center" }}>
         {panels.map(p => (
           <div key={p.label} style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 11, color: p.color, letterSpacing: 1, marginBottom: 6, textAlign: "center", fontWeight: 700 }}>{p.label}</div>
-            <div style={{ flex: 1, minHeight: 0, background: QC_IMG_BG, borderRadius: 8, border: `1px solid ${th.border}`,
+            <div style={{ fontSize: 11, color: th.textMid, letterSpacing: 0.6, marginBottom: 6, textAlign: "center", fontWeight: 600 }}>{p.label}</div>
+            <div style={{ flex: 1, minHeight: 0, background: QC_IMG_BG, borderRadius: 12, border: `1px solid ${th.border}`,
               display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               {p.src
                 ? <img src={p.src} alt={p.label} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block", imageRendering: "pixelated" }} />
-                : <span style={{ color: "#e2e8f0", fontSize: 12 }}>tidak ada mask</span>}
+                : <span style={{ color: "#f3f3f3", fontSize: 12 }}>tidak ada mask</span>}
             </div>
           </div>
         ))}
@@ -1973,7 +1948,7 @@ function QCSingle({ sample, index, total, onPrev, onNext, onDelete, hardDelete, 
           </div>
           <div style={{ fontSize: 11, color: th.textMuted }}>
             r{sample.row} · c{sample.col} ·{" "}
-            <span style={{ color: sample.status === "labeled" ? "#22c55e" : "#3b82f6" }}>
+            <span style={{ color: sample.status === "labeled" ? th.success : th.info }}>
               {sample.status === "labeled" ? "CHANGED" : "NO CHANGE"}
             </span>
           </div>
@@ -1981,9 +1956,9 @@ function QCSingle({ sample, index, total, onPrev, onNext, onDelete, hardDelete, 
         <button onClick={onNext} disabled={index >= total - 1} style={navBtn(index >= total - 1)}>Berikutnya → [D]</button>
         <div style={{ width: 1, height: 28, background: th.border, margin: "0 4px" }} />
         <button onClick={onDelete} title="Hapus sample ini (before + after + mask) — [Del]"
-          style={{ padding: "8px 18px", borderRadius: 6, border: `1px solid #ef4444${hardDelete ? "" : "88"}`,
-            background: hardDelete ? "#ef4444" : (darkMode ? "#2a1515" : "#fef2f2"), color: hardDelete ? "#fff" : "#ef4444",
-            cursor: "pointer", fontSize: 13, fontFamily: "'Barlow Condensed'", fontWeight: 700, letterSpacing: 1 }}>
+          style={{ padding: "8px 18px", borderRadius: 8, border: `1px solid ${hardDelete ? "#c02626" : th.border}`,
+            background: hardDelete ? "#c02626" : "transparent", color: hardDelete ? "#fff" : th.error,
+            cursor: "pointer", fontSize: 12, fontWeight: 500 }}>
           ✕ Hapus {hardDelete ? "(permanen)" : "sample"} [Del]
         </button>
       </div>
